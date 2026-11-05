@@ -201,6 +201,10 @@ table.qtable tfoot td.total-val{text-align:right;font-size:16px;color:var(--teal
         style="flex:1;min-width:0;width:auto;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px;background:var(--card);color:var(--ink);outline:none">
       <button id="conv-clear-btn" style="flex-shrink:0;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:10px;padding:8px 12px;font-size:13px;cursor:pointer">✕</button>
     </div>
+    <!-- Fila con el botón que copia la conversión como texto para Instagram/WhatsApp -->
+    <div class="card-body" style="padding-top:0;display:flex;justify-content:flex-end">
+      <button class="btn" id="conv-copy-btn">Copiar conversión</button>
+    </div>
   </div>
   <script>
   // Script independiente del conversor
@@ -265,6 +269,21 @@ table.qtable tfoot td.total-val{text-align:right;font-size:16px;color:var(--teal
     });
 
     cl.addEventListener('click', function() { pe.value = ''; ud.value = ''; });
+
+    // Botón "Copiar conversión": arma "$ Pesos 212.730 ⇄ USD 135,93" y lo copia al portapapeles
+    var cp = document.getElementById('conv-copy-btn');
+    if (cp) cp.addEventListener('click', function() {
+      var vp = parsePe(pe.value); // pesos como número (el campo puede estar con o sin puntos de miles)
+      var vu = parseUd(ud.value); // dólares como número (acepta coma o punto decimal)
+      // Avisa con toast si existe (está definido más abajo en la página); si no, alert
+      var avisar = function(m, err) { if (typeof toast === 'function') toast(m, err); else alert(m); };
+      if (!(vp > 0) || !(vu > 0)) { avisar('Ingresá un monto en el conversor', true); return; }
+      // Formato es-AR: miles con punto en pesos, coma decimal con 2 dígitos en USD
+      var txt = '$ Pesos ' + fmtPe.format(Math.round(vp)) + ' ⇄ USD ' + fmtUd.format(vu);
+      navigator.clipboard.writeText(txt)
+        .then(function() { avisar('Copiado: ' + txt); })
+        .catch(function() { avisar('No se pudo copiar', true); });
+    });
     if (ri) ri.addEventListener('input', function() { showTC(getR()); });
   })();
   </script>
