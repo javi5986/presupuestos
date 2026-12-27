@@ -14,6 +14,7 @@ const FOTOS_HOJA_GID   = 811789166; // hoja STOCK USADOS
 const FOTOS_CARPETA    = 'Fotos usados AG';
 const FOTOS_MAX        = 8;         // fotos por equipo
 const FOTOS_MAX_BASE64 = 6000000;   // unos 4,5 MB por foto
+const FOTOS_DIAS_BORRAR = 7;        // días sin el equipo en la hoja antes de borrar sus fotos
 const FOTOS_FALLOS_MAX = 10;        // claves incorrectas antes de bloquear 10 minutos
 
 /** Se ejecuta una sola vez: crea las columnas, los códigos y la carpeta. Repetirla no duplica nada. */
@@ -22,8 +23,33 @@ function fotosConfigurar() {
   const t = fotosTabla_(true);
   fotosPonerIds_(t, 2, t.hoja.getLastRow(), false);
   fotosCarpeta_();
-  const existe = ScriptApp.getProjectTriggers().some(x => x.getHandlerFunction() === 'fotosAlEditar');
-  if (!existe) ScriptApp.newTrigger('fotosAlEditar').forSpreadsheet(SpreadsheetApp.getActiveSpreadsheet()).onEdit().create();
+  const existe = n => ScriptApp.getProjectTriggers().some(x => x.getHandlerFunction() === n);
+  if (!existe('fotosAlEditar')) ScriptApp.newTrigger('fotosAlEditar').forSpreadsheet(SpreadsheetApp.getActiveSpreadsheet()).onEdit().create();
+  if (!existe('fotosLimpiar')) ScriptApp.newTrigger('fotosLimpiar').timeBased().everyDays(1).atHour(4).create();
+}
+
+/**
+ * Corre sola una vez por día. Manda a la papelera las fotos de equipos que llevan
+ * FOTOS_DIAS_BORRAR días fuera de STOCK USADOS. La fecha en que faltó el equipo queda en la
+ * descripción del archivo; si el equipo vuelve a la hoja, se borra esa marca y la foto se conserva.
+ */
+function fotosLimpiar() {
+  fotosConBloqueo_(() => {
+    const t = fotosTabla_(false);
+    if (!t.filas.some(f => String(f[0]).trim())) return; // hoja vacía: puede ser un accidente, no se toca nada
+    const enHoja = {};
+    t.filas.forEach(f => { enHoja[f[t.cId]] = true; fotosIds_(f[t.cFotos]).forEach(id => { enHoja[id] = true; }); });
+    const archivos = fotosCarpeta_().getFiles(), MARCA = 'Sin equipo desde ';
+    while (archivos.hasNext()) {
+      const a = archivos.next(), m = a.getName().match(/^(U\d+)_\d+\.jpg$/);
+      if (!m || a.isTrashed()) continue; // solo fotos subidas desde la página
+      const marca = a.getDescription() || '';
+      if (enHoja[m[1]] || enHoja[a.getId()]) { if (marca) a.setDescription(''); continue; }
+      const desde = Date.parse(marca.replace(MARCA, ''));
+      if (isNaN(desde)) a.setDescription(MARCA + new Date().toISOString());
+      else if (Date.now() - desde >= FOTOS_DIAS_BORRAR * 86400000) a.setTrashed(true);
+    }
+  });
 }
 
 /** Le da código a los equipos nuevos cuando se cargan en la hoja. */
