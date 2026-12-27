@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html><!-- v16 -->
+﻿<!DOCTYPE html><!-- v17 -->
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -30,6 +30,31 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
 @media(max-width:820px){.canje-grid{grid-template-columns:1fr}}
 #canje-cat-results,#canje-stock-results,#canje-trade-results{max-height:180px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;margin-top:4px}
 td.neg{color:var(--danger)!important;font-weight:700}
+/* ─── Datos extra de usados y canje ──────────────────────────────────────── */
+@media(max-width:820px){.card{min-width:0}} /* en PC la tarjeta crece con la tabla, así no se corta Pesos */
+.card #stock-box th,.card #stock-box td{padding-left:8px;padding-right:8px}
+.result-row .ri{display:flex;flex-direction:column;gap:2px;min-width:0}
+.result-row .rsub{font-size:12px;color:var(--muted)}
+.det{align-self:flex-start;max-width:320px;font-size:12px;font-weight:600;color:#92400e;background:#fef3c7;
+  padding:1px 7px;border-radius:6px}
+.name-sub{max-width:320px;font-size:12px;font-weight:400;color:var(--muted)}
+.name .det{display:table;margin-top:3px}
+.name-edit[contenteditable]:focus{outline:2px solid var(--teal-l);border-radius:4px}
+table.qtable tr.dif td{font-weight:800;border-bottom:2px solid var(--line)}
+table.qtable tr.dif td.pesos{font-size:16px}
+/* En el celular cada usado se ve como ficha. ".card" deja afuera la copia que se exporta como imagen */
+@media(max-width:580px){
+  .card table.qtable thead th,.card table.qtable tbody td,.card table.qtable tfoot td{padding:8px}
+  .card #stock-box thead{display:none}
+  .card #stock-box table,.card #stock-box tbody,.card #stock-box tfoot{display:block}
+  .card #stock-box tr{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;position:relative;
+    padding:10px 8px;border-bottom:1px solid #e2e8f0}
+  .card #stock-box tbody td,.card #stock-box tfoot td{padding:0;border:none;background:none}
+  .card #stock-box td.name{flex:0 0 100%;padding-right:28px}
+  .card #stock-box td.pesos{margin-left:auto}
+  .card #stock-box td.noexp{position:absolute;top:8px;right:4px}
+  .card #stock-box td.bat:not(:empty)::before{content:'Bat. '}
+}
 
 /* â"€â"€â"€ App header â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€ */
 .app-head{display:flex;flex-wrap:wrap;gap:14px;align-items:center;
@@ -360,7 +385,7 @@ table.qtable tfoot td.total-val{text-align:right;font-size:16px;color:var(--teal
         <p id="stock-status" class="cat-status">No cargado</p>
         <div class="field">
           <label for="stock-search">Buscar</label>
-          <input class="input" id="stock-search" type="text" placeholder="Marca, modelo..." autocomplete="off">
+          <input class="input" id="stock-search" type="text" placeholder="Ej: 13 128 pink, Suardi, dueño..." autocomplete="off">
         </div>
         <div id="stock-results"></div>
       </div>
@@ -373,6 +398,7 @@ table.qtable tfoot td.total-val{text-align:right;font-size:16px;color:var(--teal
         <div class="tools">
           <label class="toggle"><input type="checkbox" id="stock-show-usd" checked> USD</label>
           <label class="toggle"><input type="checkbox" id="stock-show-total"> Total</label>
+          <label class="toggle"><input type="checkbox" id="stock-show-det" checked> Detalles</label>
           <label class="toggle"><input type="checkbox" id="stock-show-leyenda" checked> Leyenda</label>
           <button class="btn btn-ghost" id="stock-clear">Vaciar</button>
         </div>
@@ -410,18 +436,18 @@ table.qtable tfoot td.total-val{text-align:right;font-size:16px;color:var(--teal
       <div class="card-body">
         <p id="canje-status" class="cat-status">No cargado</p>
         <div class="field">
-          <label>iPhone Nuevo (Catálogo)</label>
+          <label>iPhone Nuevo (Catálogo) · hasta 3 opciones entre nuevos y usados</label>
           <input class="input" id="canje-cat-search" type="text" placeholder="Ej: 16, 15 Pro Max..." autocomplete="off">
         </div>
         <div id="canje-cat-results"></div>
         <div class="field" style="margin-top:12px">
           <label>iPhone Usado (Stock)</label>
-          <input class="input" id="canje-stock-search" type="text" placeholder="Buscar en stock de usados..." autocomplete="off">
+          <input class="input" id="canje-stock-search" type="text" placeholder="Ej: 14 pro negro, Suardi..." autocomplete="off">
         </div>
         <div id="canje-stock-results"></div>
         <div class="field" style="margin-top:12px">
           <label>Equipo que Entrega el Cliente</label>
-          <input class="input" id="canje-trade-search" type="text" placeholder="Buscar iPhone a entregar..." autocomplete="off">
+          <input class="input" id="canje-trade-search" type="text" placeholder="Ej: 15 pro 256" autocomplete="off">
         </div>
         <div id="canje-trade-results"></div>
       </div>
@@ -433,7 +459,8 @@ table.qtable tfoot td.total-val{text-align:right;font-size:16px;color:var(--teal
         <h2>Presupuesto Canje</h2>
         <div class="tools">
           <label class="toggle"><input type="checkbox" id="canje-show-usd" checked> USD</label>
-          <label class="toggle"><input type="checkbox" id="canje-show-total"> Total</label>
+          <label class="toggle"><input type="checkbox" id="canje-show-total" checked> Diferencia</label>
+          <label class="toggle"><input type="checkbox" id="canje-show-det" checked> Detalles</label>
           <label class="toggle"><input type="checkbox" id="canje-show-leyenda" checked> Leyenda</label>
           <button class="btn btn-ghost" id="canje-clear">Limpiar</button>
         </div>
@@ -1171,11 +1198,41 @@ $('btn-copy-img').addEventListener('click', copyImage);
 
 // ─── Stock Usados ─────────────────────────────────────────────────────────────
 const STOCK_GID  = 811789166;
-const STOCK_KEY  = 'presup_stock_v1';
+const STOCK_KEY  = 'presup_stock_v2';
 let stockCatalog = [];
 let stockHeaders = [];
 let stockQuote   = [];
 let stockResults = [];
+
+// Separa un texto en palabras comparables: sin acentos ni mayúsculas, y "128GB" como "128 gb"
+function searchWords(s) {
+  return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/(\d)([a-z])/g, '$1 $2').replace(/([a-z])(\d)/g, '$1 $2')
+    .split(/[^a-z0-9ñ]+/).filter(Boolean);
+}
+// true si el texto contiene todo lo buscado, en cualquier orden.
+// Los números deben coincidir enteros: "12" encuentra el iPhone 12 y no los de 128 GB
+function matchSearch(q, text) {
+  const words = searchWords(text);
+  return searchWords(q).every(w => /^\d+$/.test(w) ? words.includes(w) : words.some(x => x.includes(w)));
+}
+const stockMatches = q => stockCatalog.filter(p => p.priceUsd > 0 &&
+  matchSearch(q, [...p.cols.slice(0, 3), 'gb', p.cols[4], p.sucursal, p.owner].join(' '))).slice(0, 150);
+
+// Fila de resultado de un usado. Muestra datos internos (dueño, fecha de toma): solo para la búsqueda
+function stockResultRow(p, onClick) {
+  const [modelo, alm, color, bat, det] = p.cols;
+  const pesoStr = rate ? ' · ' + pesos(Math.round(p.priceUsd * rate)) : '';
+  const main = [modelo, alm && alm + ' GB', color, bat && 'BAT ' + bat + '%'].filter(Boolean).join(' · ');
+  const sub  = [p.sucursal, p.owner && 'Dueño: ' + p.owner, p.fecha && 'Toma: ' + p.fecha].filter(Boolean).join(' · ');
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'result-row';
+  btn.innerHTML = `<span class="ri"><span class="rn">${esc(main)}</span><span class="rsub">${esc(sub)}</span>` +
+    (det ? `<span class="det">${esc(det)}</span>` : '') +
+    `</span><span class="rp">USD ${usdFmt(p.priceUsd)}${esc(pesoStr)}</span>`;
+  btn.addEventListener('click', onClick);
+  return btn;
+}
 
 async function fetchStock(force = false) {
   const status = $('stock-status');
@@ -1201,7 +1258,7 @@ async function fetchStock(force = false) {
     const text = await res.text();
     const rows = text.split(/\r?\n/).map(parseCSVLine);
     if (rows.length < 2) throw new Error('Sin datos');
-    // Columnas: 0=MODELO 1=ALM.GB 2=COLOR 3=BATERIA 4=PRECIO VENTA(USD) 5=DESCRIPCION 8=SUCURSAL
+    // Columnas: 0=MODELO 1=ALM.GB 2=COLOR 3=BATERIA 4=PRECIO VENTA(USD) 5=DESCRIPCION 6=DUEÑO 8=SUCURSAL 9=FECHA TOMA
     stockHeaders = [0,1,2,3,5].map(i => (rows[0][i] || '').trim());
     stockCatalog = rows.slice(1)
       .map(r => {
@@ -1212,6 +1269,8 @@ async function fetchStock(force = false) {
           cols: [0,1,2,3,5].map(i => (r[i] || '').trim()),
           priceUsd: isNaN(priceUsd) ? 0 : priceUsd,
           sucursal: sucursalRaw || 'Morteros',
+          owner: (r[6] || '').trim(), // interno: nunca va al presupuesto
+          fecha: (r[9] || '').trim(),
         };
       })
       .filter(p => p.priceUsd > 0);
@@ -1237,33 +1296,39 @@ function renderStockResults() {
   const box = $('stock-results');
   if (!q) { stockResults = []; box.innerHTML = ''; return; }
   if (!stockCatalog.length) { stockResults = []; box.innerHTML = ''; return; }
-  stockResults = stockCatalog.filter(p =>
-    p.priceUsd > 0 && p.cols[0].toLowerCase().includes(q)).slice(0, 150);
+  stockResults = stockMatches(q);
   if (!stockResults.length) {
     box.innerHTML = '<div class="result-empty">Sin resultados para esa búsqueda.</div>'; return;
   }
   box.innerHTML = '';
   const frag = document.createDocumentFragment();
   stockResults.forEach((p, i) => {
-    const [modelo, , , bat] = p.cols;
-    const pesoVal = rate ? Math.round(p.priceUsd * rate) : null;
-    const precioStr = 'USD ' + usdFmt(p.priceUsd) + (pesoVal ? ' · ' + pesos(pesoVal) : '');
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'result-row';
-    const label = modelo + (bat ? ' · BAT ' + bat + '%' : '') + (p.sucursal ? ' · ' + p.sucursal : '');
-    btn.innerHTML = `<span class="rn">${esc(label)}</span><span class="rp">${esc(precioStr)}</span>`;
-    if (p.cols[4]) btn.title = p.cols[4];
-    btn.addEventListener('click', () => stockAdd(i));
-    frag.appendChild(btn);
+    frag.appendChild(stockResultRow(p, () => stockAdd(i)));
   });
   box.appendChild(frag);
+}
+
+// Celda de nombre: nombre editable y, debajo, datos secundarios y detalles del equipo
+function fillNameCell(td, name, onEdit, sub, det) {
+  const ed = document.createElement('div');
+  ed.className = 'name-edit'; ed.textContent = name;
+  if (onEdit) {
+    ed.contentEditable = 'true';
+    ed.addEventListener('blur', () => onEdit(ed.textContent.trim()));
+  }
+  td.appendChild(ed);
+  [[sub, 'name-sub'], [det, 'det']].forEach(([txt, cls]) => {
+    if (!txt) return;
+    const d = document.createElement('div'); d.className = cls; d.textContent = txt;
+    td.appendChild(d);
+  });
 }
 
 function renderStockQuote() {
   const box       = $('stock-box');
   const showUsd   = $('stock-show-usd').checked;
   const showTotal = $('stock-show-total').checked;
+  const showDet   = $('stock-show-det').checked;
   $('stock-leyenda').style.display = $('stock-show-leyenda').checked ? '' : 'none';
   box.innerHTML = '';
   if (!stockQuote.length) return;
@@ -1293,12 +1358,11 @@ function renderStockQuote() {
     const tr = tbody.insertRow();
 
     const tdM = tr.insertCell(); tdM.className = 'name';
-    tdM.contentEditable = 'true'; tdM.textContent = it.modelo;
-    tdM.addEventListener('blur', () => { it.modelo = tdM.textContent.trim(); });
+    fillNameCell(tdM, it.modelo, v => { it.modelo = v; }, '', showDet ? it.det : '');
 
     const tdA = tr.insertCell(); tdA.textContent = it.alm ? it.alm + ' GB' : '';
     const tdC = tr.insertCell(); tdC.textContent = it.color;
-    const tdB = tr.insertCell(); tdB.className = 'num';
+    const tdB = tr.insertCell(); tdB.className = 'num bat';
     tdB.textContent = it.bat ? it.bat + '%' : '';
 
     const tdS = tr.insertCell(); tdS.textContent = it.sucursal;
@@ -1343,14 +1407,15 @@ $('refresh-stock').addEventListener('click', () => fetchStock(true));
 function stockAdd(i) {
   const p = stockResults[i];
   if (!p) return;
-  const [modelo, alm, color, bat] = p.cols;
-  stockQuote.push({ uid: uid(), modelo: modelo||'', alm: alm||'', color: color||'', bat: bat||'', priceUsd: p.priceUsd, sucursal: p.sucursal });
+  const [modelo, alm, color, bat, det] = p.cols;
+  stockQuote.push({ uid: uid(), modelo: modelo||'', alm: alm||'', color: color||'', bat: bat||'', priceUsd: p.priceUsd, sucursal: p.sucursal, det: det||'' });
   renderStockQuote();
   toast((modelo || 'Artículo') + ' agregado');
 }
 $('stock-clear').addEventListener('click', () => { stockQuote = []; renderStockQuote(); });
 $('stock-show-usd').addEventListener('change', renderStockQuote);
 $('stock-show-total').addEventListener('change', renderStockQuote);
+$('stock-show-det').addEventListener('change', renderStockQuote);
 $('stock-show-leyenda').addEventListener('change', renderStockQuote);
 
 $('stock-btn-text').addEventListener('click', () => {
@@ -1362,6 +1427,7 @@ $('stock-btn-text').addEventListener('click', () => {
     const precio = showUsd ? `USD ${usdFmt(it.priceUsd)} (${pesos(pesoVal)})` : pesos(pesoVal);
     const desc = [it.modelo, it.alm ? it.alm+'GB' : '', it.color, it.bat ? it.bat+'%' : ''].filter(Boolean).join(' - ');
     lines.push(`${desc} [${it.sucursal}]: ${precio}`);
+    if (it.det && $('stock-show-det').checked) lines.push('  Detalles: ' + it.det);
   });
   if ($('stock-show-total').checked) {
     const totalPesos = stockQuote.reduce((s, it) => s + Math.round(it.priceUsd * rate), 0);
@@ -1400,9 +1466,10 @@ document.getElementById('stock-q-date').textContent =
 
 // ─── Plan Canje ─────────────────────────────────────────────────────────────
 const CANJE_GID = 2022088423;
-const CANJE_KEY = 'presup_canje_v1';
+const CANJE_KEY = 'presup_canje_v2';
+const CANJE_MAX = 3; // equipos que se pueden comparar en un mismo canje
 let canjeData     = []; // [{ model, storage, batLabel, tomaUsd }]
-let canjeNew      = null; // { name, priceUsd }
+let canjeNews     = []; // [{ name, priceUsd, sub, det }] opciones que se puede llevar el cliente
 let canjeTradeIn  = null; // { model, storage, batLabel, tomaUsd }
 let canjeCatRes   = []; // resultados buscador catálogo
 let canjeStockRes = []; // resultados buscador stock usados
@@ -1413,13 +1480,13 @@ const BAT_LEVELS = [
   { label: 'Bat 96%+',   col: 6 },
   { label: 'Bat 90-95%', col: 4 },
   { label: 'Bat 85-89%', col: 2 },
-  { label: 'Cambio bat', col: 8 },
+  { label: 'Bat menos de 85% (cambio de batería)', col: 8 },
 ];
 
-async function fetchCanje() {
+async function fetchCanje(force = false) {
   const status = $('canje-status');
   try {
-    const raw = localStorage.getItem(CANJE_KEY);
+    const raw = !force && localStorage.getItem(CANJE_KEY);
     if (raw) {
       const cached = JSON.parse(raw);
       if (Date.now() - cached.ts < CACHE_TTL) {
@@ -1448,11 +1515,14 @@ async function fetchCanje() {
         if (!raw || raw === '-') continue;
         const tomaUsd = parseNum(raw);
         if (isNaN(tomaUsd) || tomaUsd <= 0) continue;
-        canjeData.push({ model, storage, batLabel: bl.label, tomaUsd });
+        // "128/256" vale para las dos memorias: una opción por cada una, así el presupuesto dice cuál es
+        for (const st of storage.split('/'))
+          canjeData.push({ model, storage: st.trim(), batLabel: bl.label, tomaUsd });
       }
     }
     localStorage.setItem(CANJE_KEY, JSON.stringify({ ts: Date.now(), data: canjeData }));
     status.textContent = canjeData.length + ' opciones de canje';
+    renderCanjeTradeResults();
   } catch(e) {
     // Intentar usar cache aunque esté vencida (fallback offline)
     try {
@@ -1469,9 +1539,16 @@ async function fetchCanje() {
   }
 }
 
-// Helper: seleccionar equipo nuevo y limpiar ambos buscadores
-function canjeSetNew(item) {
-  canjeNew = item;
+// Texto del equipo que entrega el cliente: modelo, memoria y batería
+const canjeTradeLabel = t => 'Canje ' + [t.model, t.storage && t.storage + ' GB', t.batLabel].filter(Boolean).join(' · ');
+// Montos con signo, para diferencias a favor del cliente
+const signUsd   = v => (v < 0 ? '-' : '') + 'USD ' + usdFmt(Math.abs(v));
+const signPesos = v => rate ? (v < 0 ? '-' : '') + pesos(Math.abs(v) * rate) : '—';
+
+// Helper: sumar una opción de equipo y limpiar ambos buscadores
+function canjeAddNew(item) {
+  if (canjeNews.length >= CANJE_MAX) { toast('Máximo ' + CANJE_MAX + ' equipos: quitá uno para agregar otro', true); return; }
+  canjeNews.push(item);
   $('canje-cat-search').value   = ''; $('canje-cat-results').innerHTML   = ''; canjeCatRes   = [];
   $('canje-stock-search').value = ''; $('canje-stock-results').innerHTML = ''; canjeStockRes = [];
   renderCanjeTable();
@@ -1486,7 +1563,7 @@ function renderCanjeCatResults() {
   canjeCatRes = catalog
     .filter(p => p.price > 0 && p.sheet === 'Celulares'
       && p.name.toLowerCase().includes('iphone')
-      && p.name.toLowerCase().includes(q))
+      && matchSearch(q, p.name))
     .map(p => ({ name: p.name, priceUsd: p.cur === 'U' ? p.price : (rate > 0 ? Math.round(p.price / rate) : 0) }))
     .filter(p => p.priceUsd > 0)
     .slice(0, 80);
@@ -1499,7 +1576,7 @@ function renderCanjeCatResults() {
     const btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'result-row';
     btn.innerHTML = `<span class="rn">${esc(p.name)}</span><span class="rp">USD ${usdFmt(p.priceUsd)}${esc(pesoStr)}</span>`;
-    btn.addEventListener('click', () => canjeSetNew({ name: canjeCatRes[i].name, priceUsd: canjeCatRes[i].priceUsd }));
+    btn.addEventListener('click', () => canjeAddNew({ name: canjeCatRes[i].name, priceUsd: canjeCatRes[i].priceUsd }));
     frag.appendChild(btn);
   });
   box.appendChild(frag);
@@ -1511,22 +1588,19 @@ function renderCanjeStockResults() {
   const box = $('canje-stock-results');
   if (!q) { canjeStockRes = []; box.innerHTML = ''; return; }
 
-  canjeStockRes = stockCatalog
-    .filter(p => p.priceUsd > 0 && p.cols[0].toLowerCase().includes(q))
-    .map(p => ({ name: [p.cols[0], p.cols[1] ? p.cols[1] + 'GB' : '', p.cols[2]].filter(Boolean).join(' '), priceUsd: p.priceUsd, desc: p.cols[4] }))
-    .slice(0, 80);
+  canjeStockRes = stockMatches(q);
 
   if (!canjeStockRes.length) { box.innerHTML = '<div class="result-empty">Sin resultados.</div>'; return; }
   box.innerHTML = '';
   const frag = document.createDocumentFragment();
-  canjeStockRes.forEach((p, i) => {
-    const pesoStr = rate ? ' · ' + pesos(Math.round(p.priceUsd * rate)) : '';
-    const btn = document.createElement('button');
-    btn.type = 'button'; btn.className = 'result-row';
-    btn.innerHTML = `<span class="rn">${esc(p.name)}</span><span class="rp">USD ${usdFmt(p.priceUsd)}${esc(pesoStr)}</span>`;
-    if (p.desc) btn.title = p.desc;
-    btn.addEventListener('click', () => canjeSetNew({ name: canjeStockRes[i].name, priceUsd: canjeStockRes[i].priceUsd }));
-    frag.appendChild(btn);
+  canjeStockRes.forEach(p => {
+    const [modelo, alm, color, bat, det] = p.cols;
+    frag.appendChild(stockResultRow(p, () => canjeAddNew({
+      name: [modelo, alm && alm + 'GB', color].filter(Boolean).join(' '),
+      priceUsd: p.priceUsd,
+      sub: ['Usado', bat && 'Bat ' + bat + '%', p.sucursal].filter(Boolean).join(' · '),
+      det,
+    })));
   });
   box.appendChild(frag);
 }
@@ -1537,13 +1611,13 @@ function renderCanjeTradeResults() {
   if (!q) { canjeTradeRes = []; box.innerHTML = ''; return; }
   if (!canjeData.length) { box.innerHTML = '<div class="result-empty">Hacé clic en ⟳ Actualizar primero.</div>'; return; }
 
-  canjeTradeRes = canjeData.filter(p => p.model.toLowerCase().includes(q)).slice(0, 80);
+  canjeTradeRes = canjeData.filter(p => matchSearch(q, p.model + ' ' + p.storage + ' gb')).slice(0, 80);
   if (!canjeTradeRes.length) { box.innerHTML = '<div class="result-empty">Sin resultados.</div>'; return; }
 
   box.innerHTML = '';
   const frag = document.createDocumentFragment();
   canjeTradeRes.forEach((p, i) => {
-    const label   = p.model + (p.storage ? ' ' + p.storage : '') + ' — ' + p.batLabel;
+    const label   = p.model + (p.storage ? ' ' + p.storage + ' GB' : '') + ' — ' + p.batLabel;
     const pesoStr = rate ? ' · ' + pesos(Math.round(p.tomaUsd * rate)) : '';
     const btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'result-row';
@@ -1561,14 +1635,11 @@ function renderCanjeTradeResults() {
 function renderCanjeTable() {
   const box       = $('canje-box');
   const showUsd   = $('canje-show-usd').checked;
-  const showTotal = $('canje-show-total').checked;
+  const showDif   = $('canje-show-total').checked;
+  const showDet   = $('canje-show-det').checked;
   $('canje-leyenda').style.display = $('canje-show-leyenda').checked ? '' : 'none';
   box.innerHTML = '';
-  if (!canjeNew && !canjeTradeIn) return;
-
-  const newUsd  = canjeNew     ? canjeNew.priceUsd    : 0;
-  const tomaUsd = canjeTradeIn ? canjeTradeIn.tomaUsd : 0;
-  const difUsd  = newUsd - tomaUsd;
+  if (!canjeNews.length && !canjeTradeIn) return;
 
   const table = document.createElement('table');
   table.className = 'qtable';
@@ -1586,11 +1657,10 @@ function renderCanjeTable() {
   const tbody = table.createTBody();
 
   // Helper para agregar fila de equipo
-  const addRow = (labelText, usdVal, isNeg, onRemove, onEdit) => {
+  const addRow = (labelText, usdVal, isNeg, onRemove, onEdit, sub, det) => {
     const tr  = tbody.insertRow();
     const tdN = tr.insertCell(); tdN.className = 'name';
-    tdN.contentEditable = 'true'; tdN.textContent = labelText;
-    if (onEdit) tdN.addEventListener('blur', () => onEdit(tdN.textContent.trim()));
+    fillNameCell(tdN, labelText, onEdit, sub, det);
     if (showUsd) {
       const tdU = tr.insertCell(); tdU.className = 'num' + (isNeg ? ' neg' : '');
       tdU.textContent = (isNeg ? '-' : '') + 'USD ' + usdFmt(Math.abs(usdVal));
@@ -1604,45 +1674,49 @@ function renderCanjeTable() {
     tdDel.appendChild(btn);
   };
 
-  if (canjeNew) {
-    addRow(canjeNew.name, newUsd, false,
-      () => { canjeNew = null; },
-      v  => { canjeNew.name = v; }
-    );
-  }
-  if (canjeTradeIn) {
-    const label = 'Canje ' + canjeTradeIn.model + ' ' + canjeTradeIn.batLabel;
-    addRow(label, tomaUsd, true,
-      () => { canjeTradeIn = null; },
-      null
-    );
-  }
-
-  // Fila DIF (solo si hay ambos y toggle activo)
-  if (canjeNew && canjeTradeIn && showTotal) {
-    const tfoot = table.createTFoot();
-    const frow  = tfoot.insertRow();
-    const tdL = frow.insertCell(); tdL.className = 'total-label'; tdL.textContent = 'DIF';
+  // Fila con lo que paga el cliente por una opción
+  const addDif = (item, label) => {
+    const dif = item.priceUsd - canjeTradeIn.tomaUsd;
+    const tr = tbody.insertRow(); tr.className = 'dif';
+    tr.insertCell().textContent = label;
     if (showUsd) {
-      const tdU = frow.insertCell(); tdU.className = 'num'; tdU.textContent = 'USD ' + usdFmt(difUsd);
+      const tdU = tr.insertCell(); tdU.className = 'num'; tdU.textContent = signUsd(dif);
     }
-    const tdP = frow.insertCell(); tdP.className = 'num total-val pesos';
-    tdP.textContent = rate ? pesos(Math.round(difUsd * rate)) : '—';
-    frow.insertCell().className = 'noexp';
+    const tdP = tr.insertCell(); tdP.className = 'num pesos'; tdP.textContent = signPesos(dif);
+    tr.insertCell().className = 'num noexp';
+  };
+  const addNew = it => addRow(it.name, it.priceUsd, false,
+    () => { canjeNews = canjeNews.filter(x => x !== it); },
+    v  => { it.name = v; }, it.sub, showDet ? it.det : '');
+  const addTrade = () => {
+    if (canjeTradeIn) addRow(canjeTradeLabel(canjeTradeIn), canjeTradeIn.tomaUsd, true, () => { canjeTradeIn = null; }, null);
+  };
+
+  if (canjeNews.length > 1) {
+    // Comparación: primero lo que entrega y después cada opción con su diferencia
+    addTrade();
+    canjeNews.forEach((it, i) => {
+      addNew(it);
+      if (canjeTradeIn && showDif) addDif(it, 'Diferencia opción ' + (i + 1));
+    });
+  } else {
+    canjeNews.forEach(addNew);
+    addTrade();
+    if (canjeNews.length && canjeTradeIn && showDif) addDif(canjeNews[0], 'Diferencia');
   }
 
   box.appendChild(table);
 }
 
 async function makeCanjeCanvas() {
-  if (!canjeNew && !canjeTradeIn) { toast('El canje está vacío', true); return null; }
+  if (!canjeNews.length && !canjeTradeIn) { toast('El canje está vacío', true); return null; }
   return buildCanvas('canje-capture', '440px');
 }
 
 // Listeners Plan Canje
-$('refresh-canje').addEventListener('click', () => fetchCanje());
+$('refresh-canje').addEventListener('click', () => fetchCanje(true));
 $('canje-clear').addEventListener('click', () => {
-  canjeNew = null; canjeTradeIn = null;
+  canjeNews = []; canjeTradeIn = null;
   $('canje-cat-search').value   = ''; $('canje-cat-results').innerHTML   = ''; canjeCatRes   = [];
   $('canje-stock-search').value = ''; $('canje-stock-results').innerHTML = ''; canjeStockRes = [];
   $('canje-trade-search').value = ''; $('canje-trade-results').innerHTML = ''; canjeTradeRes = [];
@@ -1653,20 +1727,24 @@ $('canje-stock-search').addEventListener('input', renderCanjeStockResults);
 $('canje-trade-search').addEventListener('input', renderCanjeTradeResults);
 $('canje-show-usd').addEventListener('change', renderCanjeTable);
 $('canje-show-total').addEventListener('change', renderCanjeTable);
+$('canje-show-det').addEventListener('change', renderCanjeTable);
 $('canje-show-leyenda').addEventListener('change', renderCanjeTable);
 
 $('canje-btn-text').addEventListener('click', () => {
-  if (!canjeNew && !canjeTradeIn) { toast('El canje está vacío', true); return; }
+  if (!canjeNews.length && !canjeTradeIn) { toast('El canje está vacío', true); return; }
   const lines = ['AG TECNOLOGIA - Plan Canje', ''];
-  if (canjeNew) lines.push(canjeNew.name + ': USD ' + usdFmt(canjeNew.priceUsd) + (rate ? ' (' + pesos(Math.round(canjeNew.priceUsd * rate)) + ')' : ''));
-  if (canjeTradeIn) {
-    const lbl = 'Canje ' + canjeTradeIn.model + ' ' + canjeTradeIn.batLabel;
-    lines.push(lbl + ': -USD ' + usdFmt(canjeTradeIn.tomaUsd) + (rate ? ' (-' + pesos(Math.round(canjeTradeIn.tomaUsd * rate)) + ')' : ''));
-  }
-  if (canjeNew && canjeTradeIn) {
-    const dif = canjeNew.priceUsd - canjeTradeIn.tomaUsd;
-    lines.push(''); lines.push('DIF: USD ' + usdFmt(dif) + (rate ? ' (' + pesos(Math.round(dif * rate)) + ')' : ''));
-  }
+  const monto = v => signUsd(v) + (rate ? ' (' + signPesos(v) + ')' : '');
+  const varias = canjeNews.length > 1;
+  const pushTrade = () => { if (canjeTradeIn) lines.push(canjeTradeLabel(canjeTradeIn) + ': ' + monto(-canjeTradeIn.tomaUsd)); };
+  if (varias) pushTrade();
+  canjeNews.forEach((it, i) => {
+    if (varias) lines.push('', 'Opción ' + (i + 1));
+    lines.push(it.name + (it.sub ? ' - ' + it.sub : '') + ': ' + monto(it.priceUsd));
+    if (it.det && $('canje-show-det').checked) lines.push('  Detalles: ' + it.det);
+    if (!varias) pushTrade();
+    if (canjeTradeIn) lines.push(...(varias ? [] : ['']), 'Diferencia: ' + monto(it.priceUsd - canjeTradeIn.tomaUsd));
+  });
+  if (!canjeNews.length) pushTrade();
   navigator.clipboard.writeText(lines.join('\n'))
     .then(() => toast('Texto copiado')).catch(() => toast('No se pudo copiar', true));
 });
