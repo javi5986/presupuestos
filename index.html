@@ -49,6 +49,9 @@ td.neg{color:var(--danger)!important;font-weight:700}
   padding:1px 7px;border-radius:6px}
 .name-sub{max-width:320px;font-size:12px;font-weight:400;color:var(--muted)}
 .name .det{display:table;margin-top:3px}
+.name .det.off{background:#f1f5f9;color:var(--muted);border-color:var(--line)}
+.name .det.off span{text-decoration:line-through}
+.det-btn{border:0;background:transparent;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;padding:2px 0 2px 8px}
 .name-edit[contenteditable]:focus{outline:2px solid var(--teal-l);border-radius:4px}
 table.qtable tr.dif td{font-weight:800;border-bottom:2px solid var(--line)}
 table.qtable tr.dif td.pesos{font-size:16px}
@@ -413,7 +416,7 @@ table.qtable tfoot td.total-val{text-align:right;font-size:16px;color:var(--teal
         <div class="tools">
           <label class="toggle"><input type="checkbox" id="stock-show-usd" checked> USD</label>
           <label class="toggle"><input type="checkbox" id="stock-show-total"> Total</label>
-          <label class="toggle"><input type="checkbox" id="stock-show-det" checked> Detalles</label>
+          <label class="toggle"><input type="checkbox" id="stock-show-det" checked> Observaciones</label>
           <label class="toggle"><input type="checkbox" id="stock-show-leyenda" checked> Leyenda</label>
           <button class="btn btn-ghost" id="stock-clear">Vaciar</button>
         </div>
@@ -475,7 +478,7 @@ table.qtable tfoot td.total-val{text-align:right;font-size:16px;color:var(--teal
         <div class="tools">
           <label class="toggle"><input type="checkbox" id="canje-show-usd" checked> USD</label>
           <label class="toggle"><input type="checkbox" id="canje-show-total" checked> Diferencia</label>
-          <label class="toggle"><input type="checkbox" id="canje-show-det" checked> Detalles</label>
+          <label class="toggle"><input type="checkbox" id="canje-show-det" checked> Observaciones</label>
           <label class="toggle"><input type="checkbox" id="canje-show-leyenda" checked> Leyenda</label>
           <button class="btn btn-ghost" id="canje-clear">Limpiar</button>
         </div>
@@ -1411,7 +1414,8 @@ function renderStockResults() {
 }
 
 // Celda de nombre: nombre editable y, debajo, datos secundarios y detalles del equipo
-function fillNameCell(td, name, onEdit, sub, det) {
+// obs = { it, render }: observaciones del equipo, con botón para ocultarlas o mostrarlas al cliente
+function fillNameCell(td, name, onEdit, sub, obs) {
   const ed = document.createElement('div');
   ed.className = 'name-edit'; ed.textContent = name;
   if (onEdit) {
@@ -1419,11 +1423,23 @@ function fillNameCell(td, name, onEdit, sub, det) {
     ed.addEventListener('blur', () => onEdit(ed.textContent.trim()));
   }
   td.appendChild(ed);
-  [[sub, 'name-sub'], [det, 'det']].forEach(([txt, cls]) => {
-    if (!txt) return;
-    const d = document.createElement('div'); d.className = cls; d.textContent = txt;
+  if (sub) {
+    const d = document.createElement('div'); d.className = 'name-sub'; d.textContent = sub;
     td.appendChild(d);
-  });
+  }
+  if (obs && obs.it.det) {
+    const { it, render } = obs;
+    const d = document.createElement('div');
+    d.className = 'det' + (it.detOff ? ' off noexp' : ''); // noexp: no sale en la imagen
+    const txt = document.createElement('span'); txt.textContent = it.det;
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'det-btn noexp';
+    btn.textContent = it.detOff ? 'Mostrar' : 'Ocultar';
+    btn.title = it.detOff ? 'Mostrar al cliente' : 'No mostrar al cliente';
+    btn.addEventListener('click', () => { it.detOff = !it.detOff; render(); });
+    d.append(txt, btn);
+    td.appendChild(d);
+  }
 }
 
 function renderStockQuote() {
@@ -1460,7 +1476,7 @@ function renderStockQuote() {
     const tr = tbody.insertRow();
 
     const tdM = tr.insertCell(); tdM.className = 'name';
-    fillNameCell(tdM, it.modelo, v => { it.modelo = v; }, '', showDet ? it.det : '');
+    fillNameCell(tdM, it.modelo, v => { it.modelo = v; }, '', showDet && { it, render: renderStockQuote });
 
     const tdA = tr.insertCell(); tdA.textContent = it.alm ? it.alm + ' GB' : '';
     const tdC = tr.insertCell(); tdC.textContent = it.color;
@@ -1529,7 +1545,7 @@ $('stock-btn-text').addEventListener('click', () => {
     const precio = showUsd ? `USD ${usdFmt(it.priceUsd)} (${pesos(pesoVal)})` : pesos(pesoVal);
     const desc = [it.modelo, it.alm ? it.alm+'GB' : '', it.color, it.bat ? it.bat+'%' : ''].filter(Boolean).join(' - ');
     lines.push(`${desc} [${it.sucursal}]: ${precio}`);
-    if (it.det && $('stock-show-det').checked) lines.push('  Detalles: ' + it.det);
+    if (it.det && !it.detOff && $('stock-show-det').checked) lines.push('  Observaciones: ' + it.det);
   });
   if ($('stock-show-total').checked) {
     const totalPesos = stockQuote.reduce((s, it) => s + Math.round(it.priceUsd * rate), 0);
@@ -1760,10 +1776,10 @@ function renderCanjeTable() {
   let tbody = table.createTBody(); // cada opción usa su propio bloque
 
   // Helper para agregar fila de equipo
-  const addRow = (labelText, usdVal, isNeg, onRemove, onEdit, sub, det) => {
+  const addRow = (labelText, usdVal, isNeg, onRemove, onEdit, sub, obs) => {
     const tr  = tbody.insertRow();
     const tdN = tr.insertCell(); tdN.className = 'name';
-    fillNameCell(tdN, labelText, onEdit, sub, det);
+    fillNameCell(tdN, labelText, onEdit, sub, obs);
     if (showUsd) {
       const tdU = tr.insertCell(); tdU.className = 'num' + (isNeg ? ' neg' : '');
       tdU.textContent = (isNeg ? '-' : '') + 'USD ' + usdFmt(Math.abs(usdVal));
@@ -1790,7 +1806,7 @@ function renderCanjeTable() {
   };
   const addNew = it => addRow(it.name, it.priceUsd, false,
     () => { canjeNews = canjeNews.filter(x => x !== it); },
-    v  => { it.name = v; }, it.sub, showDet ? it.det : '');
+    v  => { it.name = v; }, it.sub, showDet && { it, render: renderCanjeTable });
   const addTrade = () => {
     if (canjeTradeIn) addRow(canjeTradeLabel(canjeTradeIn), canjeTradeIn.tomaUsd, true, () => { canjeTradeIn = null; }, null);
   };
@@ -1845,7 +1861,7 @@ $('canje-btn-text').addEventListener('click', () => {
   canjeNews.forEach((it, i) => {
     if (varias) lines.push(...(i ? [''] : []), 'OPCIÓN ' + (i + 1));
     lines.push(it.name + (it.sub ? ' - ' + it.sub : '') + ': ' + monto(it.priceUsd));
-    if (it.det && $('canje-show-det').checked) lines.push('  Detalles: ' + it.det);
+    if (it.det && !it.detOff && $('canje-show-det').checked) lines.push('  Observaciones: ' + it.det);
     pushTrade();
     if (canjeTradeIn && $('canje-show-total').checked)
       lines.push('Diferencia' + (varias ? ' opción ' + (i + 1) : '') + ': ' + monto(it.priceUsd - canjeTradeIn.tomaUsd));
