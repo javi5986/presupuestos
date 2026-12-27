@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html><!-- v17 -->
+﻿<!DOCTYPE html><!-- v18 -->
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -30,6 +30,16 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Ar
 @media(max-width:820px){.canje-grid{grid-template-columns:1fr}}
 #canje-cat-results,#canje-stock-results,#canje-trade-results{max-height:180px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;margin-top:4px}
 td.neg{color:var(--danger)!important;font-weight:700}
+/* ─── Cargadores ─────────────────────────────────────────────────────────── */
+.kit-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px;font-size:12px;color:var(--muted)}
+.kit-btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;
+  padding:5px 11px;font:600 12px inherit;font-family:inherit;cursor:pointer}
+.kit-btn.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.kit-btn.mal{color:#92400e;background:#fef3c7;border-color:#fcd34d}
+.kit-out{font-size:13px;margin:10px 2px}
+.kit-out div{display:flex;justify-content:space-between;gap:12px;padding:2px 0}
+.kit-out .kit-tit{color:var(--muted);font-size:12px}
+.kit-out b{color:var(--teal-d);white-space:nowrap}
 /* ─── Datos extra de usados y canje ──────────────────────────────────────── */
 @media(max-width:820px){.card{min-width:0}} /* en PC la tarjeta crece con la tabla, así no se corta Pesos */
 .card #stock-box th,.card #stock-box td{padding-left:8px;padding-right:8px}
@@ -1005,6 +1015,7 @@ function esc(s) {
 // Renderiza la lista de productos según búsqueda y categoría seleccionada
 function renderResults() {
   refreshCategorySelect(); // actualiza las opciones de categoría
+  renderKits(); // los cargadores toman su precio del catálogo
   const q   = $('search').value.trim().toLowerCase(); // texto de búsqueda en minúsculas
   const sh  = $('cat-sel').value; // valor de la categoría seleccionada
   const box = $('results'); // contenedor donde se muestran los resultados
@@ -1071,6 +1082,7 @@ function copyText() {
     lines.push('');
     lines.push('TOTAL: ' + pesos(total));
   }
+  lines.push(...kitLines('quote-box'));
   // Si está habilitada, agrega leyenda sobre variación de precios
   if ($('show-leyenda').checked) {
     lines.push('');
@@ -1195,6 +1207,83 @@ $('btn-text').addEventListener('click', copyText);
 $('btn-png').addEventListener('click', downloadPNG);
 // Evento para copiar presupuesto como imagen al portapapeles
 $('btn-copy-img').addEventListener('click', copyImage);
+
+// ─── Cargadores ───────────────────────────────────────────────────────────────
+// Cada botón busca su precio en la planilla por el nombre del producto (hoja OTROS)
+const KITS = [
+  { label: 'Apple original',       re: /CARGADOR APPLE ORIGINAL/i },
+  { label: 'Apple certificado',    re: /CARGADOR APPLE CERTIFICADO/i },
+  { label: 'Xiaomi 20W',           re: /CARGADOR XIAOMI 20W/i },
+  { label: 'Xiaomi 35W',           re: /CARGADOR XIAOMI 35W/i },
+  { label: 'Soul 20W (sin cable)', re: /CARGADOR RAPIDO SOUL 20W SIN CABLE/i },
+];
+const KIT_AVISO = 'No incluye cargador';
+// Un estado por presupuesto: aviso sí/no y cargadores elegidos
+const kitSecs = [
+  { box: 'quote-box', leyenda: 'leyenda',       capture: 'capture',       usd: 'show-usd',       clear: 'clear-quote' },
+  { box: 'stock-box', leyenda: 'stock-leyenda', capture: 'stock-capture', usd: 'stock-show-usd', clear: 'stock-clear' },
+  { box: 'canje-box', leyenda: 'canje-leyenda', capture: 'canje-capture', usd: 'canje-show-usd', clear: 'canje-clear' },
+].map(s => ({ ...s, aviso: false, sel: new Set() }));
+
+const kitProd = k => catalog.find(p => p.price > 0 && k.re.test(p.name));
+// Cargadores elegidos que tienen precio en la planilla: [{ label, precio }]
+function kitItems(sec) {
+  return KITS.filter(k => sec.sel.has(k)).map(k => ({ k, p: kitProd(k) }))
+    .filter(x => x.p)
+    .map(({ k, p }) => {
+      const enPesos = p.cur === 'A' || rate ? pesos(pesosOf(p)) : '';
+      const enUsd   = p.cur === 'U' && ($(sec.usd).checked || !enPesos) ? 'USD ' + usdFmt(p.price) : '';
+      return { label: 'Cargador ' + k.label, precio: [enUsd, enPesos].filter(Boolean).join(' · ') };
+    });
+}
+const KIT_TITULO = 'Cargador opcional (se suma aparte):';
+// Líneas para "Copiar texto"
+function kitLines(boxId) {
+  const sec = kitSecs.find(s => s.box === boxId), items = kitItems(sec);
+  return [...(sec.aviso ? ['', '* ' + KIT_AVISO] : []),
+          ...(items.length ? ['', KIT_TITULO, ...items.map(i => `${i.label}: ${i.precio}`)] : [])];
+}
+function renderKits() {
+  kitSecs.forEach(sec => {
+    // Botones (fuera de la imagen)
+    const bar = $(sec.box + '-kits');
+    bar.innerHTML = '';
+    const addBtn = (txt, on, mal, fn) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = txt;
+      b.className = 'kit-btn' + (on ? ' on' : '') + (mal ? ' mal' : '');
+      b.setAttribute('aria-pressed', on);
+      b.addEventListener('click', fn);
+      bar.appendChild(b);
+    };
+    addBtn(KIT_AVISO, sec.aviso, false, () => { sec.aviso = !sec.aviso; renderKits(); });
+    bar.append('Ofrecer:');
+    KITS.forEach(k => {
+      const mal = !kitProd(k);
+      addBtn((mal ? '⚠ ' : '') + k.label, !mal && sec.sel.has(k), mal, () => {
+        if (mal) { toast('Cargador ' + k.label + ': no está en la planilla', true); return; }
+        sec.sel.has(k) ? sec.sel.delete(k) : sec.sel.add(k);
+        renderKits();
+      });
+    });
+    // Lo que ve el cliente (dentro de la imagen), solo si hay algo presupuestado
+    const out = $(sec.box + '-kits-out');
+    const items = kitItems(sec);
+    out.innerHTML = !$(sec.box).children.length ? '' :
+      (sec.aviso ? `<div>* ${esc(KIT_AVISO)}</div>` : '') +
+      (items.length ? `<div class="kit-tit">${esc(KIT_TITULO)}</div>` +
+        items.map(i => `<div><span>${esc(i.label)}</span><b>${esc(i.precio)}</b></div>`).join('') : '');
+  });
+}
+// Crea los contenedores y mantiene todo al día cuando cambia el presupuesto
+kitSecs.forEach(sec => {
+  const bar = document.createElement('div'); bar.id = sec.box + '-kits'; bar.className = 'kit-bar';
+  $(sec.capture).before(bar);
+  const out = document.createElement('div'); out.id = sec.box + '-kits-out'; out.className = 'kit-out';
+  $(sec.leyenda).before(out);
+  new MutationObserver(renderKits).observe($(sec.box), { childList: true });
+  $(sec.clear).addEventListener('click', () => { sec.aviso = false; sec.sel.clear(); renderKits(); });
+});
 
 // ─── Stock Usados ─────────────────────────────────────────────────────────────
 const STOCK_GID  = 811789166;
@@ -1433,6 +1522,7 @@ $('stock-btn-text').addEventListener('click', () => {
     const totalPesos = stockQuote.reduce((s, it) => s + Math.round(it.priceUsd * rate), 0);
     lines.push('', 'TOTAL: ' + pesos(totalPesos));
   }
+  lines.push(...kitLines('stock-box'));
   if ($('stock-show-leyenda').checked)
     lines.push('', '* Precios en pesos sujetos a variacion del tipo de cambio');
   navigator.clipboard.writeText(lines.join('\n'))
@@ -1745,6 +1835,7 @@ $('canje-btn-text').addEventListener('click', () => {
     if (canjeTradeIn) lines.push(...(varias ? [] : ['']), 'Diferencia: ' + monto(it.priceUsd - canjeTradeIn.tomaUsd));
   });
   if (!canjeNews.length) pushTrade();
+  lines.push(...kitLines('canje-box'));
   navigator.clipboard.writeText(lines.join('\n'))
     .then(() => toast('Texto copiado')).catch(() => toast('No se pudo copiar', true));
 });
